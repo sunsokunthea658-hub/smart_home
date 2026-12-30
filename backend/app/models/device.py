@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean
+from sqlalchemy import Column, Integer, String, Boolean, false
 from app.config.database import Base
 
 
@@ -9,4 +9,4 @@ class Device(Base):
     name = Column(String(100), nullable=False)
     device_type = Column(String(50), nullable=False)
     room = Column(String(100), nullable=False)
-    status = Column(Boolean, default=False)
+    status = Column(Boolean, nullable=False, default=False, server_default=false())

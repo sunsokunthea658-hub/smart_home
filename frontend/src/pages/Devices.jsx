@@ -1,70 +1,115 @@
-
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import PanelLayout from '../layouts/PanelLayout';
+import {
+    createDevice,
+    getDevices,
+    getErrorMessage,
+    getRooms,
+    updateDevice
+} from '../services/api';
 
-const initialDevices = [
-    {
-        id: 1,
-        name: 'Living Room Light',
-        room: 'Living Room',
-        type: 'Light',
-        icon: 'bi-lightbulb-fill',
-        status: true
-    },
-    {
-        id: 2,
-        name: 'Air Conditioner',
-        room: 'Bedroom',
-        type: 'Cooling',
-        icon: 'bi-snow',
-        status: true
-    },
-    {
-        id: 3,
-        name: 'Smart Fan',
-        room: 'Kitchen',
-        type: 'Fan',
-        icon: 'bi-fan',
-        status: false
-    },
-    {
-        id: 4,
-        name: 'Security Camera',
-        room: 'Front Door',
-        type: 'Security',
-        icon: 'bi-camera-video-fill',
-        status: true
-    },
-    {
-        id: 5,
-        name: 'Smart TV',
-        room: 'Living Room',
-        type: 'Entertainment',
-        icon: 'bi-tv-fill',
-        status: false
-    },
-    {
-        id: 6,
-        name: 'Bedroom Light',
-        room: 'Bedroom',
-        type: 'Light',
-        icon: 'bi-lightbulb-fill',
-        status: true
-    }
-];
+const REFRESH_MS = 3000;
+
+const deviceIcons = {
+    Relay: 'bi-plug-fill',
+    Light: 'bi-lightbulb-fill',
+    Cooling: 'bi-snow',
+    Fan: 'bi-fan',
+    Security: 'bi-camera-video-fill',
+    Entertainment: 'bi-tv-fill'
+};
+
+const emptyForm = { name: '', device_type: 'Light', room: '' };
 
 function Devices() {
-    const [devices, setDevices] = useState(initialDevices);
+    const [devices, setDevices] = useState([]);
+    const [roomNames, setRoomNames] = useState([]);
     const [filter, setFilter] = useState('All');
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
+    const [actionError, setActionError] = useState('');
+    const [showForm, setShowForm] = useState(false);
+    const [form, setForm] = useState(emptyForm);
+    const [saving, setSaving] = useState(false);
 
-    const toggleDevice = (id) => {
+    // Counts local changes, so an older refresh cannot overwrite a newer one
+    const changes = useRef(0);
+
+    const loadDevices = useCallback(async () => {
+        const before = changes.current;
+
+        try {
+            const data = await getDevices();
+            if (before === changes.current) setDevices(data);
+            setLoadError('');
+        } catch (error) {
+            setLoadError(getErrorMessage(error));
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    // Refresh often, so changes from the touch and motion sensors appear
+    useEffect(() => {
+        const firstLoad = setTimeout(loadDevices, 0);
+        const timer = setInterval(loadDevices, REFRESH_MS);
+
+        return () => {
+            clearTimeout(firstLoad);
+            clearInterval(timer);
+        };
+    }, [loadDevices]);
+
+    // Room names are only suggestions in the form
+    useEffect(() => {
+        getRooms()
+            .then(rooms => setRoomNames(rooms.map(room => room.name)))
+            .catch(() => {});
+    }, []);
+
+    const setStatus = (id, status) => {
+        changes.current += 1;
         setDevices(current =>
             current.map(device =>
-                device.id === id
-                    ? { ...device, status: !device.status }
-                    : device
+                device.id === id ? { ...device, status } : device
             )
         );
+    };
+
+    const toggleDevice = async (device) => {
+        const status = !device.status;
+        setActionError('');
+        setStatus(device.id, status);
+
+        try {
+            await updateDevice(device.id, { status });
+            changes.current += 1;
+        } catch (error) {
+            setStatus(device.id, device.status);
+            setActionError(`${device.name} was not changed. ${getErrorMessage(error)}`);
+        }
+    };
+
+    const handleAdd = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        setActionError('');
+
+        try {
+            const device = await createDevice({
+                ...form,
+                name: form.name.trim(),
+                room: form.room.trim()
+            });
+            changes.current += 1;
+            setDevices(current => [...current, device]);
+            setForm(emptyForm);
+            setShowForm(false);
+        } catch (error) {
+            setActionError(`Device not added. ${getErrorMessage(error)}`);
+        } finally {
+            setSaving(false);
+        }
     };
 
     const filteredDevices = devices.filter(device => {
@@ -87,10 +132,77 @@ function Devices() {
                     <p>Monitor and control your home devices.</p>
                 </div>
 
-                <button className="primary-action">
-                    <i className="bi bi-plus-lg"></i> Add Device
+                <button
+                    className="primary-action"
+                    onClick={() => setShowForm(open => !open)}
+                    aria-expanded={showForm}
+                >
+                    <i className={`bi ${showForm ? 'bi-x-lg' : 'bi-plus-lg'}`}></i>
+                    {showForm ? 'Close' : 'Add Device'}
                 </button>
             </div>
+
+            {(actionError || loadError) && (
+                <div className="alert alert-danger" role="alert">
+                    {actionError || loadError}
+                </div>
+            )}
+
+            {showForm && (
+                <form className="content-panel" onSubmit={handleAdd}>
+                    <div className="settings-form-grid">
+                        <div className="form-group">
+                            <label htmlFor="device-name">Name</label>
+                            <input
+                                id="device-name"
+                                className="form-control"
+                                maxLength={100}
+                                pattern=".*\S.*"
+                                required
+                                value={form.name}
+                                onChange={e => setForm({ ...form, name: e.target.value })}
+                            />
+                        </div>
+
+                        <div className="form-group">
+                            <label htmlFor="device-type">Type</label>
+                            <select
+                                id="device-type"
+                                className="form-control"
+                                value={form.device_type}
+                                onChange={e => setForm({ ...form, device_type: e.target.value })}
+                            >
+                                {Object.keys(deviceIcons).map(type => (
+                                    <option key={type}>{type}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="form-group">
+                            <label htmlFor="device-room">Room</label>
+                            <input
+                                id="device-room"
+                                className="form-control"
+                                list="room-names"
+                                maxLength={100}
+                                pattern=".*\S.*"
+                                required
+                                value={form.room}
+                                onChange={e => setForm({ ...form, room: e.target.value })}
+                            />
+                            <datalist id="room-names">
+                                {roomNames.map((name, index) => (
+                                    <option key={index} value={name} />
+                                ))}
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <button className="primary-action" disabled={saving}>
+                        {saving ? 'Saving...' : 'Save Device'}
+                    </button>
+                </form>
+            )}
 
             <div className="summary-grid">
 
@@ -152,11 +264,11 @@ function Devices() {
 
                             <div className="smart-device-top">
                                 <div className="smart-device-icon">
-                                    <i className={`bi ${device.icon}`}></i>
+                                    <i className={`bi ${deviceIcons[device.device_type] ?? 'bi-cpu'}`}></i>
                                 </div>
 
                                 <span className={`device-status ${device.status ? 'on' : 'off'}`}>
-                                    {device.status ? 'ONLINE' : 'OFF'}
+                                    {device.status ? 'ON' : 'OFF'}
                                 </span>
                             </div>
 
@@ -166,11 +278,11 @@ function Devices() {
                             </p>
 
                             <div className="smart-device-bottom">
-                                <span>{device.type}</span>
+                                <span>{device.device_type}</span>
 
                                 <button
                                     className={`toggle-button ${device.status ? 'active' : ''}`}
-                                    onClick={() => toggleDevice(device.id)}
+                                    onClick={() => toggleDevice(device)}
                                     aria-label={`Turn ${device.name} ${device.status ? 'off' : 'on'}`}
                                 >
                                     <span></span>
@@ -180,9 +292,9 @@ function Devices() {
                         </div>
                     ))}
 
-                    {filteredDevices.length === 0 && (
+                    {filteredDevices.length === 0 && !loadError && (
                         <p className="empty-message">
-                            No devices found.
+                            {loading ? 'Loading devices...' : 'No devices found.'}
                         </p>
                     )}
 

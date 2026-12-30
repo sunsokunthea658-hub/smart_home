@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean
+from sqlalchemy import Column, Integer, String, Boolean, true
 from app.config.database import Base
 
 
@@ -9,4 +9,4 @@ class Room(Base):
     name = Column(String(100), nullable=False)
     description = Column(String(255), nullable=True)
     icon = Column(String(50), nullable=True)
-    is_active = Column(Boolean, default=True)
+    is_active = Column(Boolean, nullable=False, default=True, server_default=true())
