@@ -1,0 +1,9 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+esp32/config.py
