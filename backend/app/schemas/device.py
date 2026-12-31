@@ -1,43 +1,47 @@
+
 from typing import Annotated
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
 
-# Lengths match the columns in app/models/device.py
+
+# Validation
 DeviceName = Annotated[str, Field(min_length=1, max_length=100)]
 DeviceType = Annotated[str, Field(min_length=1, max_length=50)]
-DeviceRoom = Annotated[str, Field(min_length=1, max_length=100)]
 
 
+# Schema for creating a device
 class DeviceCreate(BaseModel):
     name: DeviceName
     device_type: DeviceType
-    room: DeviceRoom
+    room_id: int | None = Field(default=None, ge=1)
     status: bool = False
 
 
+# Schema for updating a device
 class DeviceUpdate(BaseModel):
     name: DeviceName | None = None
     device_type: DeviceType | None = None
-    room: DeviceRoom | None = None
+    room_id: int | None = Field(default=None, ge=1)
     status: bool | None = None
 
-    # A field may be left out, but no column can be set to null
     @field_validator("*", mode="before")
     @classmethod
     def not_null(cls, value):
         if value is None:
-            raise ValueError("must not be null")
+            raise ValueError("Field must not be null")
         return value
 
 
+# Schema for returning device information
 class DeviceResponse(BaseModel):
     id: int
     name: str
     device_type: str
-    room: str
-    # Older rows may hold NULL; treat them as the default (off)
+    room_id: int | None
+
     status: Annotated[
-        bool, BeforeValidator(lambda value: False if value is None else value)
+        bool,
+        BeforeValidator(lambda value: False if value is None else value)
     ]
 
     model_config = ConfigDict(from_attributes=True)
