@@ -8,12 +8,9 @@ class Device(Base):
     __tablename__ = "devices"
 
     id = Column(Integer, primary_key=True, index=True)
-
     name = Column(String(100), nullable=False)
-
     device_type = Column(String(50), nullable=False)
 
-    # Foreign key to rooms table
     room_id = Column(
         Integer,
         ForeignKey("rooms.id"),
@@ -22,5 +19,11 @@ class Device(Base):
 
     status = Column(Boolean, default=False)
 
-    # Relationship with Room model
+    # Manual or Auto control
+    control_mode = Column(
+        String(20),
+        nullable=False,
+        default="manual"
+    )
+
     room = relationship("Room", back_populates="devices")

@@ -161,3 +161,33 @@ def control_device(
     db.refresh(device)
 
     return device
+
+# PATCH: Change device control mode
+@router.patch("/{device_id}/mode", response_model=DeviceResponse)
+def change_control_mode(
+    device_id: int,
+    mode: str,
+    db: Session = Depends(get_db)
+):
+    device = db.query(Device).filter(
+        Device.id == device_id
+    ).first()
+
+    if not device:
+        raise HTTPException(
+            status_code=404,
+            detail="Device not found"
+        )
+
+    if mode not in ["manual", "auto"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Mode must be manual or auto"
+        )
+
+    device.control_mode = mode
+
+    db.commit()
+    db.refresh(device)
+
+    return device

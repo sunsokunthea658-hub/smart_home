@@ -6,16 +6,23 @@ import {
     Navigate
 } from 'react-router-dom';
 
+// Public Pages
 import Welcome from './pages/Welcome';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
 
+// Dashboard Pages
+import Dashboard from './pages/Dashboard';
 import Devices from './pages/Devices';
 import Rooms from './pages/Rooms';
+import RoomDetails from './pages/RoomDetails';
 import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import HelpSupport from './pages/HelpSupport';
+import Notifications from './pages/Notifications';
+
+// Layout
+import PanelLayout from './layouts/PanelLayout';
 
 // Protect dashboard pages
 function ProtectedRoute({ children }) {
@@ -38,63 +45,70 @@ function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
 
-                {/* Protected Pages */}
+                {/* Protected Dashboard Layout */}
                 <Route
-                    path="/dashboard"
                     element={
                         <ProtectedRoute>
-                            <Dashboard />
+                            <PanelLayout />
                         </ProtectedRoute>
                     }
-                />
+                >
 
-                <Route
-                    path="/devices"
-                    element={
-                        <ProtectedRoute>
-                            <Devices />
-                        </ProtectedRoute>
-                    }
-                />
+                    {/* Dashboard */}
+                    <Route
+                        path="/dashboard"
+                        element={<Dashboard />}
+                    />
 
-                <Route
-                    path="/rooms"
-                    element={
-                        <ProtectedRoute>
-                            <Rooms />
-                        </ProtectedRoute>
-                    }
-                />
+                    {/* Devices */}
+                    <Route
+                        path="/devices"
+                        element={<Devices />}
+                    />
 
-                <Route
-                    path="/analytics"
-                    element={
-                        <ProtectedRoute>
-                            <Analytics />
-                        </ProtectedRoute>
-                    }
-                />
+                    {/* Rooms */}
+                    <Route
+                        path="/rooms"
+                        element={<Rooms />}
+                    />
 
-                <Route
-                    path="/settings"
-                    element={
-                        <ProtectedRoute>
-                            <Settings />
-                        </ProtectedRoute>
-                    }
-                />
+                    {/* Room Details */}
+                    <Route
+                        path="/rooms/:id"
+                        element={<RoomDetails />}
+                    />
 
-                <Route
-                    path="/help"
-                    element={
-                        <ProtectedRoute>
-                            <HelpSupport />
-                        </ProtectedRoute>
-                    }
-                />
+                    {/* Analytics */}
+                    <Route
+                        path="/analytics"
+                        element={<Analytics />}
+                    />
+
+                    {/* Notifications */}
+                    <Route
+                        path="/notifications"
+                        element={<Notifications />}
+                    />
+
+                    {/* Settings */}
+                    <Route
+                        path="/settings"
+                        element={<Settings />}
+                    />
+
+                    {/* Help & Support */}
+                    <Route
+                        path="/help"
+                        element={<HelpSupport />}
+                    />
+
+                </Route>
 
                 {/* Unknown URL */}
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route
+                    path="*"
+                    element={<Navigate to="/" replace />}
+                />
 
             </Routes>
         </BrowserRouter>

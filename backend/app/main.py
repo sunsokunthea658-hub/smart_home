@@ -10,7 +10,11 @@ from app.config.database import Base, engine
 from app.models.device import Device
 from app.models.room import Room
 from app.models.sensor import SensorReading
-from app.routes import devices, health, rooms, sensors
+from app.models.user import User
+from app.routes import devices, health, rooms, sensors, auth
+from fastapi.middleware.cors import CORSMiddleware
+from app.models.notification import Notification
+from app.routes.notifications import router as notification_router
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -24,6 +28,14 @@ app = FastAPI(
     title="SmartHome API",
     description="Backend API for SmartHome IoT System",
     version="1.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Allow React frontend to connect
@@ -68,6 +80,8 @@ app.include_router(devices.router)
 app.include_router(rooms.router)
 app.include_router(sensors.router)
 app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(notification_router)
 
 
 @app.get("/")

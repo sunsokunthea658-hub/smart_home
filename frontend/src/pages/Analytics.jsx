@@ -1,165 +1,335 @@
 
-import PanelLayout from '../layouts/PanelLayout';
+import { useEffect, useState } from 'react';
 
-const weeklyData = [
-    { day: 'Mon', value: 55 },
-    { day: 'Tue', value: 75 },
-    { day: 'Wed', value: 45 },
-    { day: 'Thu', value: 90 },
-    { day: 'Fri', value: 65 },
-    { day: 'Sat', value: 80 },
-    { day: 'Sun', value: 50 }
-];
+import SensorCharts from '../components/analytics/SensorCharts';
+import LiveMonitoring from '../components/analytics/LiveMonitoring';
+import SensorAlerts from '../components/analytics/SensorAlerts';
+
+import {
+    getDevices,
+    getRooms,
+    getSensorHistory,
+    getErrorMessage
+} from '../services/api';
 
 function Analytics() {
-    const maxValue = Math.max(...weeklyData.map(item => item.value));
+    const [devices, setDevices] = useState([]);
+    const [rooms, setRooms] = useState([]);
+    const [sensor, setSensor] = useState(null);
+    const [sensorHistory, setSensorHistory] = useState([]);
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    // Initial data loading and automatic refresh
+    useEffect(() => {
+        let isMounted = true;
+        let interval;
+
+        const loadAnalytics = async () => {
+            try {
+                const [
+                    deviceResult,
+                    roomResult,
+                    historyResult
+                ] = await Promise.all([
+                    getDevices(),
+                    getRooms(),
+                    getSensorHistory(50)
+                ]);
+
+                if (!isMounted) return;
+
+                setDevices(deviceResult);
+                setRooms(roomResult);
+                setSensorHistory(historyResult);
+                setSensor(historyResult[0] || null);
+                setError('');
+
+            } catch (err) {
+                if (isMounted) {
+                    setError(getErrorMessage(err));
+                }
+            } finally {
+                if (isMounted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        // Refresh live sensor and device data
+        const refreshLiveData = async () => {
+            try {
+                const [deviceResult, historyResult] = await Promise.all([
+                    getDevices(),
+                    getSensorHistory(50)
+                ]);
+
+                if (!isMounted) return;
+
+                setDevices(deviceResult);
+                setSensorHistory(historyResult);
+                setSensor(historyResult[0] || null);
+                setError('');
+
+            } catch (err) {
+                if (isMounted) {
+                    console.error('Analytics refresh error:', err);
+                    setError(getErrorMessage(err));
+                }
+            }
+        };
+
+        const startMonitoring = async () => {
+            await loadAnalytics();
+
+            if (isMounted) {
+                interval = setInterval(refreshLiveData, 5000);
+            }
+        };
+
+        startMonitoring();
+
+        return () => {
+            isMounted = false;
+            clearInterval(interval);
+        };
+    }, []);
+
+    // Device statistics
+    const totalDevices = devices.length;
+
+    const onlineDevices = devices.filter(
+        device => device.status === true
+    ).length;
+
+    const offlineDevices = totalDevices - onlineDevices;
+
+    const totalRooms = rooms.length;
+
+    const onlinePercentage = totalDevices
+        ? Math.round((onlineDevices / totalDevices) * 100)
+        : 0;
+
+    // Loading state
+    if (loading) {
+        return (
+            <div className="container-fluid py-5 text-center">
+                <div className="spinner-border text-primary"></div>
+                <p className="mt-2">Loading analytics...</p>
+            </div>
+        );
+    }
 
     return (
-        <PanelLayout
-            title="Analytics"
-            subtitle="Monitor your smart home performance"
-        >
+        <div className="container-fluid">
 
-            <div className="page-heading">
-                <div>
-                    <h2>Analytics Overview</h2>
-                    <p>Understand your energy usage and device activity.</p>
-                </div>
+            {/* Page Header */}
+            <div className="mb-4">
+                <h2 className="fw-bold">Analytics</h2>
 
-                <select className="filter-select">
-                    <option>This Week</option>
-                    <option>This Month</option>
-                    <option>This Year</option>
-                </select>
-            </div>
-
-            <div className="summary-grid">
-
-                <div className="summary-card">
-                    <div className="summary-icon blue">
-                        <i className="bi bi-lightning-charge"></i>
-                    </div>
-                    <div>
-                        <small>Total Energy Usage</small>
-                        <h3>156.8 <small>kWh</small></h3>
-                    </div>
-                </div>
-
-                <div className="summary-card">
-                    <div className="summary-icon green">
-                        <i className="bi bi-currency-dollar"></i>
-                    </div>
-                    <div>
-                        <small>Estimated Cost</small>
-                        <h3>$18.50</h3>
-                    </div>
-                </div>
-
-                <div className="summary-card">
-                    <div className="summary-icon purple">
-                        <i className="bi bi-graph-down-arrow"></i>
-                    </div>
-                    <div>
-                        <small>Energy Saved</small>
-                        <h3>12.5%</h3>
-                    </div>
-                </div>
-
-            </div>
-
-            <div className="analytics-grid">
-
-                <div className="content-panel analytics-chart-panel">
-
-                    <div className="panel-toolbar">
-                        <div>
-                            <h5>Weekly Energy Consumption</h5>
-                            <p>Energy usage throughout the week</p>
-                        </div>
-                    </div>
-
-                    <div className="analytics-chart">
-
-                        {weeklyData.map(item => (
-                            <div className="analytics-column" key={item.day}>
-
-                                <span className="chart-value">
-                                    {item.value}
-                                </span>
-
-                                <div className="analytics-bar-area">
-                                    <div
-                                        className="analytics-bar"
-                                        style={{
-                                            height: `${item.value / maxValue * 100}%`
-                                        }}
-                                    ></div>
-                                </div>
-
-                                <small>{item.day}</small>
-
-                            </div>
-                        ))}
-
-                    </div>
-
-                </div>
-
-                <div className="content-panel">
-
-                    <div className="panel-toolbar">
-                        <div>
-                            <h5>Device Status</h5>
-                            <p>Current device overview</p>
-                        </div>
-                    </div>
-
-                    <div className="device-analytics-item">
-                        <div>
-                            <span className="status-dot green-dot"></span>
-                            Online Devices
-                        </div>
-                        <strong>08</strong>
-                    </div>
-
-                    <div className="device-analytics-item">
-                        <div>
-                            <span className="status-dot orange-dot"></span>
-                            Offline Devices
-                        </div>
-                        <strong>04</strong>
-                    </div>
-
-                    <div className="device-analytics-item">
-                        <div>
-                            <span className="status-dot blue-dot"></span>
-                            Total Devices
-                        </div>
-                        <strong>12</strong>
-                    </div>
-
-                    <div className="analytics-tip">
-                        <i className="bi bi-lightbulb-fill"></i>
-                        <div>
-                            <strong>Energy Saving Tip</strong>
-                            <p>Turn off unused devices to reduce energy consumption.</p>
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-
-            <div className="content-panel analytics-insight">
-                <h5>Energy Insights</h5>
-                <p>
-                    Your highest energy usage this week was on Thursday.
-                    Consider checking devices that consume more electricity
-                    during that day.
+                <p className="text-muted">
+                    Monitor your smart home devices and sensor conditions.
                 </p>
             </div>
 
-        </PanelLayout>
+            {/* Error Message */}
+            {error && (
+                <div className="alert alert-danger">
+                    {error}
+                </div>
+            )}
+
+            {/* Live Monitoring */}
+            <LiveMonitoring
+                sensor={sensor}
+                devices={devices}
+            />
+
+            {/* Sensor Alerts */}
+            <SensorAlerts sensor={sensor} />
+
+            {/* Summary Cards */}
+            <div className="row g-3 mb-4">
+
+                <div className="col-md-4">
+                    <div className="card border-0 shadow-sm p-3">
+                        <p className="text-muted mb-1">
+                            Total Devices
+                        </p>
+
+                        <h3 className="fw-bold">
+                            {totalDevices}
+                        </h3>
+
+                        <i className="bi bi-cpu fs-3 text-primary"></i>
+                    </div>
+                </div>
+
+                <div className="col-md-4">
+                    <div className="card border-0 shadow-sm p-3">
+                        <p className="text-muted mb-1">
+                            Online Devices
+                        </p>
+
+                        <h3 className="fw-bold text-success">
+                            {onlineDevices}
+                        </h3>
+
+                        <i className="bi bi-check-circle fs-3 text-success"></i>
+                    </div>
+                </div>
+
+                <div className="col-md-4">
+                    <div className="card border-0 shadow-sm p-3">
+                        <p className="text-muted mb-1">
+                            Total Rooms
+                        </p>
+
+                        <h3 className="fw-bold">
+                            {totalRooms}
+                        </h3>
+
+                        <i className="bi bi-house fs-3 text-info"></i>
+                    </div>
+                </div>
+
+            </div>
+
+            {/* Device Status Overview */}
+            <div className="card border-0 shadow-sm p-4 mb-4">
+
+                <h5 className="fw-bold mb-3">
+                    Device Status Overview
+                </h5>
+
+                <div className="d-flex justify-content-between mb-2">
+                    <span>Online</span>
+
+                    <strong className="text-success">
+                        {onlineDevices}
+                    </strong>
+                </div>
+
+                <div
+                    className="progress mb-3"
+                    style={{ height: '12px' }}
+                >
+                    <div
+                        className="progress-bar bg-success"
+                        style={{ width: `${onlinePercentage}%` }}
+                    ></div>
+                </div>
+
+                <div className="d-flex justify-content-between">
+                    <span>Offline</span>
+
+                    <strong className="text-danger">
+                        {offlineDevices}
+                    </strong>
+                </div>
+
+            </div>
+
+            {/* Sensor Information */}
+            <div className="card border-0 shadow-sm p-4 mb-4">
+
+                <h5 className="fw-bold mb-3">
+                    <i className="bi bi-thermometer-half me-2"></i>
+                    Latest Sensor Information
+                </h5>
+
+                {/* Historical Sensor Charts */}
+                <div className="mb-4">
+                    <SensorCharts
+                        sensorHistory={sensorHistory}
+                    />
+                </div>
+
+                {sensor ? (
+                    <div className="row g-3">
+
+                        <div className="col-md-3">
+                            <div className="bg-light rounded p-3">
+                                <p className="text-muted mb-1">
+                                    Temperature
+                                </p>
+
+                                <h4 className="fw-bold">
+                                    {sensor.temperature} °C
+                                </h4>
+                            </div>
+                        </div>
+
+                        <div className="col-md-3">
+                            <div className="bg-light rounded p-3">
+                                <p className="text-muted mb-1">
+                                    Humidity
+                                </p>
+
+                                <h4 className="fw-bold">
+                                    {sensor.humidity} %
+                                </h4>
+                            </div>
+                        </div>
+
+                        <div className="col-md-3">
+                            <div className="bg-light rounded p-3">
+                                <p className="text-muted mb-1">
+                                    Motion
+                                </p>
+
+                                <h4 className="fw-bold">
+                                    {sensor.motion
+                                        ? 'Detected'
+                                        : 'Not Detected'}
+                                </h4>
+                            </div>
+                        </div>
+
+                        <div className="col-md-3">
+                            <div className="bg-light rounded p-3">
+                                <p className="text-muted mb-1">
+                                    Solar Voltage
+                                </p>
+
+                                <h4 className="fw-bold">
+                                    {sensor.solar_voltage} V
+                                </h4>
+                            </div>
+                        </div>
+
+                    </div>
+                ) : (
+                    <p className="text-muted mb-0">
+                        No sensor readings available yet.
+                        Send sensor data to the backend to display analytics.
+                    </p>
+                )}
+
+            </div>
+
+            {/* Smart Home Insights */}
+            <div className="card border-0 shadow-sm p-4">
+
+                <h5 className="fw-bold mb-3">
+                    <i className="bi bi-lightbulb me-2 text-warning"></i>
+                    Smart Home Insights
+                </h5>
+
+                <p className="mb-1">
+                    Your smart home currently has {totalDevices} devices
+                    across {totalRooms} rooms.
+                </p>
+
+                <p className="mb-0 text-muted">
+                    {onlineDevices} devices are online and {offlineDevices}
+                    {' '}devices are offline.
+                </p>
+
+            </div>
+
+        </div>
     );
 }
 

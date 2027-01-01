@@ -23,6 +23,11 @@ function Sidebar({ isOpen, onClose }) {
             title: 'Analytics',
             path: '/analytics',
             icon: 'bi-bar-chart-fill'
+        },
+        {
+            title: 'Notifications',
+            path: '/notifications',
+            icon: 'bi-bell-fill'
         }
     ];
 
@@ -127,6 +132,7 @@ function Sidebar({ isOpen, onClose }) {
                     </a>
                 </div>
 
+                {/* Footer */}
                 <div className="sidebar-footer">
                     <span className="sidebar-online-dot"></span>
                     System Connected

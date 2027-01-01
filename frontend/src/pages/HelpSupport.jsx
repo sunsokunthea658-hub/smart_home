@@ -1,6 +1,5 @@
 
 import { useState } from 'react';
-import PanelLayout from '../layouts/PanelLayout';
 
 const faqs = [
     {
@@ -40,11 +39,9 @@ function HelpSupport() {
     };
 
     return (
-        <PanelLayout
-            title="Help & Support"
-            subtitle="Find answers and get assistance"
-        >
+        <div className="help-support-page">
 
+            {/* Support Banner */}
             <div className="support-banner">
                 <div>
                     <span>SMART HOME SUPPORT</span>
@@ -57,6 +54,7 @@ function HelpSupport() {
                 <i className="bi bi-headset"></i>
             </div>
 
+            {/* FAQ Heading */}
             <div className="page-heading support-heading">
                 <div>
                     <h2>Frequently Asked Questions</h2>
@@ -64,6 +62,7 @@ function HelpSupport() {
                 </div>
             </div>
 
+            {/* FAQ Accordion */}
             <div className="content-panel faq-panel">
 
                 {faqs.map((faq, index) => (
@@ -78,15 +77,19 @@ function HelpSupport() {
                         >
                             <span>{faq.question}</span>
 
-                            <i className={`bi ${
-                                openFaq === index
-                                    ? 'bi-chevron-up'
-                                    : 'bi-chevron-down'
-                            }`}></i>
+                            <i
+                                className={`bi ${
+                                    openFaq === index
+                                        ? 'bi-chevron-up'
+                                        : 'bi-chevron-down'
+                                }`}
+                            ></i>
                         </button>
 
                         {openFaq === index && (
-                            <p className="faq-answer">{faq.answer}</p>
+                            <p className="faq-answer">
+                                {faq.answer}
+                            </p>
                         )}
 
                     </div>
@@ -94,12 +97,15 @@ function HelpSupport() {
 
             </div>
 
+            {/* Contact Support Form */}
             <div className="content-panel support-form-panel">
 
                 <div className="panel-toolbar">
                     <div>
                         <h5>Contact Support</h5>
-                        <p>Send us your question or describe your problem.</p>
+                        <p>
+                            Send us your question or describe your problem.
+                        </p>
                     </div>
 
                     <i className="bi bi-envelope-paper support-form-icon"></i>
@@ -109,24 +115,26 @@ function HelpSupport() {
 
                     <div className="form-group">
                         <label>Subject</label>
+
                         <input
                             type="text"
                             className="form-control"
                             placeholder="Enter your subject"
                             value={subject}
-                            onChange={e => setSubject(e.target.value)}
+                            onChange={(e) => setSubject(e.target.value)}
                             required
                         />
                     </div>
 
                     <div className="form-group">
                         <label>Message</label>
+
                         <textarea
                             className="form-control"
                             rows="5"
                             placeholder="Describe your problem..."
                             value={message}
-                            onChange={e => setMessage(e.target.value)}
+                            onChange={(e) => setMessage(e.target.value)}
                             required
                         ></textarea>
                     </div>
@@ -140,7 +148,7 @@ function HelpSupport() {
 
             </div>
 
-        </PanelLayout>
+        </div>
     );
 }
 

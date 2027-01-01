@@ -1,9 +1,15 @@
-import axios from 'axios';
+import axios from "axios";
 
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
-    timeout: 8000
+    baseURL: "http://127.0.0.1:8000",
+    headers: {
+        "Content-Type": "application/json",
+    },
 });
+
+
+
+export default api;
 
 export const getDevices = () => api.get('/api/devices/').then(res => res.data);
 export const createDevice = (device) => api.post('/api/devices/', device).then(res => res.data);
@@ -26,4 +32,61 @@ export const getErrorMessage = (error) => {
     }
 
     return `The server returned an error (${error.response.status}).`;
+};
+
+const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setSaving(true);
+    setError('');
+
+    const roomData = {
+        name: form.name.trim(),
+        description: form.description.trim() || null,
+        icon: form.icon
+    };
+
+    try {
+        if (editingRoomId !== null) {
+            await updateRoom(editingRoomId, roomData);
+        } else {
+            await createRoom(roomData);
+        }
+
+        await loadRooms();
+
+        setForm(emptyForm);
+        setEditingRoomId(null);
+        setShowForm(false);
+
+    } catch (err) {
+        console.error("Room update error:", err.response?.data || err);
+        setError(getErrorMessage(err));
+    } finally {
+        setSaving(false);
+    }
+};
+// Update room
+export const updateRoom = (id, room) => {
+    return api.put(`/api/rooms/${id}`, room)
+        .then(res => res.data);
+};
+
+// Delete room
+export const deleteRoom = (id) => {
+    return api.delete(`/api/rooms/${id}`)
+        .then(res => res.data);
+};
+
+
+// Get the latest sensor reading
+export const getLatestSensorReading = () => {
+    return api.get('/api/sensors/latest').then(res => res.data);
+};
+
+// Get historical sensor readings
+export const getSensorHistory = (limit = 50) => {
+    return api.get('/api/sensors/history', {
+        params: { limit }
+    }).then(res => res.data);
 };
