@@ -15,6 +15,11 @@ function Sidebar({ isOpen, onClose }) {
             icon: 'bi-cpu-fill'
         },
         {
+            title: 'ESP32',
+            path: '/boards',
+            icon: 'bi-motherboard-fill'
+        },
+        {
             title: 'Rooms',
             path: '/rooms',
             icon: 'bi-door-open-fill'

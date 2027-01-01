@@ -31,7 +31,7 @@ function SensorAlerts({ sensor }) {
     }
 
     // Solar voltage alert
-    if (sensor.solar_voltage < 3) {
+    if (sensor.solar_voltage != null && sensor.solar_voltage < 3) {
         alerts.push({
             title: "Low Solar Voltage",
             message: `Solar voltage is ${sensor.solar_voltage} V. It is below 3 V.`,

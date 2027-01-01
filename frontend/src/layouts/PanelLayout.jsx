@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 
 import Sidebar from '../components/Sidebar';
+import { clearUser } from '../services/session';
 import '../styles/inner-pages.css';
 
 function PanelLayout({ title, subtitle, children }) {
@@ -20,6 +21,10 @@ function PanelLayout({ title, subtitle, children }) {
         '/devices': {
             title: 'Devices',
             subtitle: 'Manage and control your smart devices'
+        },
+        '/boards': {
+            title: 'ESP32',
+            subtitle: 'Connect your ESP32 and choose its pins'
         },
         '/rooms': {
             title: 'Rooms',
@@ -50,7 +55,7 @@ function PanelLayout({ title, subtitle, children }) {
 
     // Logout
     const handleLogout = () => {
-        sessionStorage.removeItem('user');
+        clearUser();
         navigate('/');
     };
 

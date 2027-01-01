@@ -23,7 +23,10 @@ class DeviceUpdate(BaseModel):
     status: bool | None = None
     control_mode: ControlMode | None = None
 
-    @field_validator("*", mode="before")
+    # room_id may be null: the device is then in no room
+    @field_validator(
+        "name", "device_type", "status", "control_mode", mode="before"
+    )
     @classmethod
     def not_null(cls, value):
         if value is None:

@@ -8,8 +8,8 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 # Load environment variables from .env
 load_dotenv()
 
-# Read MySQL configuration
-DATABASE_URL = URL.create(
+# Read MySQL configuration (DATABASE_URL replaces it, for example in tests)
+DATABASE_URL = os.getenv("DATABASE_URL") or URL.create(
     drivername="mysql+pymysql",
     username=os.getenv("MYSQL_USER"),
     password=os.getenv("MYSQL_PASSWORD"),

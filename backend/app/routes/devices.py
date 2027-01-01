@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.config.database import get_db
+from app.config.security import get_current_user
 from app.models.device import Device
 from app.models.room import Room
 from app.schemas.device import (
@@ -13,7 +14,8 @@ from app.schemas.device import (
 
 router = APIRouter(
     prefix="/api/devices",
-    tags=["Devices"]
+    tags=["Devices"],
+    dependencies=[Depends(get_current_user)]
 )
 
 
@@ -61,7 +63,8 @@ def create_device(
         name=device_data.name,
         device_type=device_data.device_type,
         room_id=device_data.room_id,
-        status=device_data.status
+        status=device_data.status,
+        control_mode=device_data.control_mode
     )
 
     db.add(new_device)

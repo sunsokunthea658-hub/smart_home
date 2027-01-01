@@ -1,15 +1,46 @@
 import axios from "axios";
 
+import { clearUser, getUser } from "./session";
+
 const api = axios.create({
-    baseURL: "http://127.0.0.1:8000",
+    baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000",
     headers: {
         "Content-Type": "application/json",
     },
 });
 
+// Send the login with every request
+api.interceptors.request.use((config) => {
+    const token = getUser()?.token;
 
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+});
+
+// The login ended: go back to the login page
+api.interceptors.response.use(undefined, (error) => {
+    if (error.response?.status === 401 && getUser()) {
+        clearUser();
+        window.location.assign("/login");
+    }
+
+    return Promise.reject(error);
+});
 
 export default api;
+
+export const login = (email, password) =>
+    api.post(
+        "/api/auth/login",
+        new URLSearchParams({ username: email, password }),
+        { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
+    ).then(res => res.data);
+
+export const register = (user) =>
+    api.post("/api/auth/register", user).then(res => res.data);
 
 export const getDevices = () => api.get('/api/devices/').then(res => res.data);
 export const createDevice = (device) => api.post('/api/devices/', device).then(res => res.data);
@@ -34,38 +65,6 @@ export const getErrorMessage = (error) => {
     return `The server returned an error (${error.response.status}).`;
 };
 
-const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    setSaving(true);
-    setError('');
-
-    const roomData = {
-        name: form.name.trim(),
-        description: form.description.trim() || null,
-        icon: form.icon
-    };
-
-    try {
-        if (editingRoomId !== null) {
-            await updateRoom(editingRoomId, roomData);
-        } else {
-            await createRoom(roomData);
-        }
-
-        await loadRooms();
-
-        setForm(emptyForm);
-        setEditingRoomId(null);
-        setShowForm(false);
-
-    } catch (err) {
-        console.error("Room update error:", err.response?.data || err);
-        setError(getErrorMessage(err));
-    } finally {
-        setSaving(false);
-    }
-};
 // Update room
 export const updateRoom = (id, room) => {
     return api.put(`/api/rooms/${id}`, room)

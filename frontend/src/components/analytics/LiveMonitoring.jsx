@@ -1,3 +1,5 @@
+// A value is null when the sensor could not be read
+const withUnit = (value, unit) => (value == null ? '--' : `${value} ${unit}`);
 
 function LiveMonitoring({ sensor, devices }) {
 
@@ -10,14 +12,14 @@ function LiveMonitoring({ sensor, devices }) {
     const monitoringCards = [
         {
             title: 'Temperature',
-            value: sensor ? `${sensor.temperature} °C` : '--',
+            value: withUnit(sensor?.temperature, '°C'),
             icon: 'bi-thermometer-half',
             color: 'warning',
             description: 'Current temperature'
         },
         {
             title: 'Humidity',
-            value: sensor ? `${sensor.humidity} %` : '--',
+            value: withUnit(sensor?.humidity, '%'),
             icon: 'bi-droplet-half',
             color: 'primary',
             description: 'Current humidity'
@@ -33,7 +35,7 @@ function LiveMonitoring({ sensor, devices }) {
         },
         {
             title: 'Solar Voltage',
-            value: sensor ? `${sensor.solar_voltage} V` : '--',
+            value: withUnit(sensor?.solar_voltage, 'V'),
             icon: 'bi-sun',
             color: 'warning',
             description: 'Current solar voltage'

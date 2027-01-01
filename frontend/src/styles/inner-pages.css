@@ -735,6 +735,52 @@
     font-size: 23px;
 }
 
+/* ESP32 boards */
+.board-pins,
+.pairing-values {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px 20px;
+    margin: 0;
+}
+
+.pairing-values {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    margin-bottom: 20px;
+}
+
+.board-pins dt,
+.pairing-values dt {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.board-pins dd,
+.pairing-values dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.board-pins dd.board-rule {
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.form-group .relay-touch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 0;
+    font-weight: 400;
+}
+
+.pairing-values dd {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+}
+
 /* =================================
    Responsive
 ================================= */

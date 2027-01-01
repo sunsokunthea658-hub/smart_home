@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
+import { getErrorMessage, login } from '../services/api';
+import { saveUser } from '../services/session';
 
 function Login() {
     const navigate = useNavigate();
@@ -11,7 +13,9 @@ function Login() {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
 
-    const handleLogin = (e) => {
+    const [saving, setSaving] = useState(false);
+
+    const handleLogin = async (e) => {
         e.preventDefault();
         setError('');
 
@@ -20,14 +24,17 @@ function Login() {
             return;
         }
 
-        // Temporary frontend login
-        const user = {
-            email: email.trim()
-        };
+        setSaving(true);
 
-        sessionStorage.setItem('user', JSON.stringify(user));
+        try {
+            const { access_token: token } = await login(email.trim(), password);
 
-        navigate('/dashboard');
+            saveUser({ email: email.trim(), token });
+            navigate('/dashboard');
+        } catch (err) {
+            setError(getErrorMessage(err));
+            setSaving(false);
+        }
     };
 
     return (
@@ -97,8 +104,8 @@ function Login() {
                     </Link>
                 </div>
 
-                <button type="submit" className="auth-submit-btn">
-                    Sign In
+                <button type="submit" className="auth-submit-btn" disabled={saving}>
+                    {saving ? 'Signing in...' : 'Sign In'}
                     <i className="bi bi-arrow-right"></i>
                 </button>
 

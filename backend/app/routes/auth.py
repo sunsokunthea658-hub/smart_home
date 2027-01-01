@@ -68,9 +68,10 @@ def login_user(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
-    # Find user by username
+    # Find user by email or username (a username never contains "@")
+    column = User.email if "@" in form_data.username else User.username
     user = db.query(User).filter(
-        User.username == form_data.username
+        column == form_data.username
     ).first()
 
     if not user:

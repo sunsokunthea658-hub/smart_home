@@ -3,7 +3,8 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class UserCreate(BaseModel):
-    username: str = Field(min_length=3, max_length=100)
+    # No "@", so a username cannot look like the email of another user
+    username: str = Field(min_length=3, max_length=100, pattern=r"^[^@]+$")
     email: EmailStr
     password: str = Field(min_length=8, max_length=100)
 

@@ -14,6 +14,7 @@ import Register from './pages/Register';
 // Dashboard Pages
 import Dashboard from './pages/Dashboard';
 import Devices from './pages/Devices';
+import Boards from './pages/Boards';
 import Rooms from './pages/Rooms';
 import RoomDetails from './pages/RoomDetails';
 import Analytics from './pages/Analytics';
@@ -25,15 +26,7 @@ import Notifications from './pages/Notifications';
 import PanelLayout from './layouts/PanelLayout';
 
 // Protect dashboard pages
-function ProtectedRoute({ children }) {
-    const user = sessionStorage.getItem('user');
-
-    if (!user) {
-        return <Navigate to="/login" replace />;
-    }
-
-    return children;
-}
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
     return (
@@ -64,6 +57,12 @@ function App() {
                     <Route
                         path="/devices"
                         element={<Devices />}
+                    />
+
+                    {/* ESP32 boards */}
+                    <Route
+                        path="/boards"
+                        element={<Boards />}
                     />
 
                     {/* Rooms */}

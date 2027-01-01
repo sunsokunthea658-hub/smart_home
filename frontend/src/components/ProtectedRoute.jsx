@@ -1,10 +1,8 @@
 import { Navigate } from 'react-router-dom';
+import { getUser } from '../services/session';
 
 function ProtectedRoute({ children }) {
-
-    const user = sessionStorage.getItem('user');
-
-    if (!user) {
+    if (!getUser()?.token) {
         return <Navigate to="/login" replace />;
     }
 

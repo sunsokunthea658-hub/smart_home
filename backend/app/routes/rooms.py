@@ -2,13 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.config.database import get_db
+from app.config.security import get_current_user
 from app.models.room import Room
 from app.schemas.room import RoomCreate, RoomUpdate, RoomResponse
 
 
 router = APIRouter(
     prefix="/api/rooms",
-    tags=["Rooms"]
+    tags=["Rooms"],
+    dependencies=[Depends(get_current_user)]
 )
 
 

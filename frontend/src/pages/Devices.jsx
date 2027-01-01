@@ -23,12 +23,12 @@ const deviceIcons = {
 const emptyForm = {
     name: '',
     device_type: 'Light',
-    room: ''
+    room_id: ''
 };
 
 function Devices() {
     const [devices, setDevices] = useState([]);
-    const [roomNames, setRoomNames] = useState([]);
+    const [rooms, setRooms] = useState([]);
     const [filter, setFilter] = useState('All');
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
@@ -70,10 +70,10 @@ function Devices() {
         };
     }, [loadDevices]);
 
-    // Load room names
+    // Load rooms
     useEffect(() => {
         getRooms()
-            .then(rooms => setRoomNames(rooms.map(room => room.name)))
+            .then(setRooms)
             .catch(() => {});
     }, []);
 
@@ -120,7 +120,7 @@ function Devices() {
             const device = await createDevice({
                 ...form,
                 name: form.name.trim(),
-                room: form.room.trim()
+                room_id: form.room_id ? Number(form.room_id) : null
             });
 
             changes.current += 1;
@@ -238,27 +238,24 @@ function Devices() {
                                 Room
                             </label>
 
-                            <input
+                            <select
                                 id="device-room"
                                 className="form-control"
-                                list="room-names"
-                                maxLength={100}
-                                pattern=".*\S.*"
-                                required
-                                value={form.room}
+                                value={form.room_id}
                                 onChange={e =>
                                     setForm({
                                         ...form,
-                                        room: e.target.value
+                                        room_id: e.target.value
                                     })
                                 }
-                            />
-
-                            <datalist id="room-names">
-                                {roomNames.map((name, index) => (
-                                    <option key={index} value={name} />
+                            >
+                                <option value="">No room</option>
+                                {rooms.map(room => (
+                                    <option key={room.id} value={room.id}>
+                                        {room.name}
+                                    </option>
                                 ))}
-                            </datalist>
+                            </select>
                         </div>
 
                     </div>
@@ -362,7 +359,8 @@ function Devices() {
                             <p>
                                 <i className="bi bi-geo-alt"></i>
                                 {' '}
-                                {device.room || 'No room assigned'}
+                                {rooms.find(room => room.id === device.room_id)?.name
+                                    ?? 'No room assigned'}
                             </p>
 
                             <div className="smart-device-bottom">

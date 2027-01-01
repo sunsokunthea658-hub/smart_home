@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
+import { getErrorMessage, login, register } from '../services/api';
+import { saveUser } from '../services/session';
 
 function Register() {
     const navigate = useNavigate();
@@ -28,7 +30,9 @@ function Register() {
         });
     };
 
-    const handleRegister = (e) => {
+    const [saving, setSaving] = useState(false);
+
+    const handleRegister = async (e) => {
         e.preventDefault();
         setError('');
 
@@ -47,15 +51,25 @@ function Register() {
             return;
         }
 
-        // Temporary frontend registration
-        const user = {
-            name: formData.name.trim(),
-            email: formData.email.trim()
-        };
+        const email = formData.email.trim();
 
-        sessionStorage.setItem('user', JSON.stringify(user));
+        setSaving(true);
 
-        navigate('/dashboard');
+        try {
+            await register({
+                username: formData.name.trim(),
+                email,
+                password: formData.password
+            });
+
+            const { access_token: token } = await login(email, formData.password);
+
+            saveUser({ email, token });
+            navigate('/dashboard');
+        } catch (err) {
+            setError(getErrorMessage(err));
+            setSaving(false);
+        }
     };
 
     return (
@@ -182,7 +196,7 @@ function Register() {
                     </span>
                 </label>
 
-                <button type="submit" className="auth-submit-btn">
+                <button type="submit" className="auth-submit-btn" disabled={saving}>
                     Create Account
                     <i className="bi bi-arrow-right"></i>
                 </button>

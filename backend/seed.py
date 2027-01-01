@@ -1,38 +1,30 @@
-"""Create the four relay devices if they are missing, and print their IDs.
+"""Create the Living Room and the four relay devices if they are missing.
 
+Optional: the relays are also created when an ESP32 connects.
 Run from the backend folder:  python seed.py
 """
-from app.config.database import Base, SessionLocal, engine
+import app.main  # noqa: F401  (creates the tables)
+from app.config.database import SessionLocal
 from app.models.device import Device
-
-RELAY_COUNT = 4
+from app.models.room import Room
+from app.services.relays import RELAY_COUNT, assign_relays
 
 
 def main():
-    Base.metadata.create_all(bind=engine)
-
     with SessionLocal() as db:
-        query = db.query(Device).filter(
-            Device.device_type == "Relay"
-        ).order_by(Device.id)
-
-        for number in range(query.count() + 1, RELAY_COUNT + 1):
-            db.add(Device(
-                name=f"Relay {number}",
-                device_type="Relay",
-                room="Living Room",
-                status=False
-            ))
+        if not db.query(Room).filter(Room.name == "Living Room").first():
+            db.add(Room(name="Living Room", icon="bi-tv"))
             db.flush()
 
+        relays = db.query(Device).filter(Device.device_type == "Relay")
+        if relays.count() < RELAY_COUNT:
+            assign_relays(db)
+
         db.commit()
-        relays = query.limit(RELAY_COUNT).all()
 
-        for number, relay in enumerate(relays, start=1):
-            print(f"IN{number}: id={relay.id}  {relay.name} ({relay.room})")
-
-        print("\nPut this line in esp32/config.py:")
-        print(f"DEVICE_IDS = {[relay.id for relay in relays]}")
+        for relay in relays.order_by(Device.id):
+            room = relay.room.name if relay.room else "no room"
+            print(f"id={relay.id}  {relay.name} ({room})")
 
 
 if __name__ == "__main__":

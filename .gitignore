@@ -7,3 +7,4 @@ __pycache__/
 # Secrets
 .env
 esp32/config.py
+esp32/firmware/

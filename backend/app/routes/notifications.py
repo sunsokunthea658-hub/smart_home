@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.config.database import get_db
+from app.config.security import get_current_user
 from app.models.notification import Notification
 from app.schemas.notification import (
     NotificationCreate,
@@ -10,7 +11,8 @@ from app.schemas.notification import (
 
 router = APIRouter(
     prefix="/api/notifications",
-    tags=["Notifications"]
+    tags=["Notifications"],
+    dependencies=[Depends(get_current_user)]
 )
 
 
